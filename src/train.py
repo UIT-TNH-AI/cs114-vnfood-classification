@@ -30,7 +30,8 @@ def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--config", required=True)
     p.add_argument("--splits", default=f"{DRIVE_ROOT}/data/splits.csv")
-    p.add_argument("--data-root", default="/content/data/30VNFoods", help="local unzipped copy on the VM")
+    p.add_argument("--data-root", default=os.environ.get("VNFOOD_DATA", "/content/data/30VNFoods_r384"),
+                   help="local (downsized) copy on the VM, see scripts/resize_cache.py")
     p.add_argument("--out-root", default=f"{DRIVE_ROOT}/runs")
     p.add_argument("--run-name", default=None)
     p.add_argument("--epochs", type=int, default=None)

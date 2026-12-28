@@ -10,12 +10,12 @@
 - [ ] Thêm Như và Hiếu làm collaborator
 - [x] Đăng nhập Colab CLI + mount Drive
 - [x] Chuẩn bị data trên Colab: dùng split gốc của dataset (train 17.581 / val 2.515 / test 5.040, 30 lớp)
-- [ ] `smoke` cho cả 3 config
+- [x] `smoke` cho cả 3 config
 
 ## Giai đoạn 2 – Training (31/12 – 10/01)
-- [ ] Train `cnn_scratch` (~60 epoch, early stop)
-- [ ] Train `effnetv2s` (~20 epoch)
-- [ ] Train `vit_b16` (~15 epoch)
+- [x] Train `cnn_scratch` → test 83,15%
+- [x] Train `effnetv2s` → test 93,02%
+- [x] Train `vit_b16` → test 92,14% (chi tiết: docs/RESULTS.md)
 - [ ] Nếu còn thời gian: tinh chỉnh LR / img size, chạy lại để so sánh
 
 ## Giai đoạn 3 – Phân tích (08/01 – 15/01)
