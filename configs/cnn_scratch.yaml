@@ -1,0 +1,13 @@
+name: cnn_scratch
+model: simple_cnn
+pretrained: false
+img_size: 224
+batch_size: 128
+epochs: 60
+lr: 0.002
+weight_decay: 0.05
+warmup_epochs: 3
+label_smoothing: 0.1
+aug: trivial
+patience: 10
+seed: 42

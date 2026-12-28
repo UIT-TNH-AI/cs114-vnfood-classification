@@ -1,0 +1,6 @@
+timm>=1.0.9
+pyyaml
+scikit-learn
+pandas
+matplotlib
+seaborn
