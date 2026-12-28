@@ -69,12 +69,13 @@ def main():
     torch.backends.cudnn.allow_tf32 = True
     amp_dtype = None
     if device.type == "cuda":
-        amp_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        # bf16 needs Ampere+ (sm80); T4 (sm75) reports bf16 via emulation but cuDNN convs fail -> use fp16 there
+        amp_dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
 
     df = remap_paths(pd.read_csv(args.splits), args.data_root)
     classes = sorted(df.label.unique())
     if args.limit:
-        df = df.groupby("split", group_keys=False).apply(lambda g: g.sample(min(len(g), args.limit), random_state=0))
+        df = pd.concat([g.sample(min(len(g), args.limit), random_state=0) for _, g in df.groupby("split")])
 
     model = build_model(cfg["model"], len(classes), pretrained=cfg.get("pretrained", True), drop_path=cfg.get("drop_path", 0.0))
     dcfg = data_config_for(model, cfg["model"], cfg["img_size"])
@@ -84,9 +85,10 @@ def main():
     tf_train = build_transforms(cfg["img_size"], dcfg["mean"], dcfg["std"], dcfg["interpolation"], train=True, aug=cfg.get("aug", "trivial"))
     tf_eval = build_transforms(cfg["img_size"], dcfg["mean"], dcfg["std"], dcfg["interpolation"], train=False)
     nw = min(os.cpu_count() or 2, 12)
-    mk = lambda split, tf, shuffle: DataLoader(
-        FoodDataset(df[df.split == split], classes, tf), batch_size=cfg["batch_size"], shuffle=shuffle,
-        num_workers=nw, pin_memory=True, drop_last=shuffle, persistent_workers=nw > 0)
+    def mk(split, tf, shuffle):
+        ds = FoodDataset(df[df.split == split], classes, tf)
+        return DataLoader(ds, batch_size=cfg["batch_size"], shuffle=shuffle, num_workers=nw, pin_memory=True,
+                          drop_last=shuffle and len(ds) >= 2 * cfg["batch_size"], persistent_workers=nw > 0)
     dl_train, dl_val = mk("train", tf_train, True), mk("val", tf_eval, False)
     print({s: int((df.split == s).sum()) for s in ("train", "val", "test")})
 

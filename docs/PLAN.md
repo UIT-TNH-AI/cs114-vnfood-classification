@@ -6,9 +6,11 @@
 - [x] Đăng ký nhóm + đề tài trong file đăng ký của lớp
 - [x] Đưa 30VNFoods từ Kaggle lên Drive (`MyDrive/CS114-VNFood/data/raw/30VNFoods.zip`)
 - [x] Khung code: data, 3 mô hình, train có resume, đánh giá
-- [ ] Repo GitHub trong org UIT-TNH-AI, thêm Như và Hiếu làm collaborator
-- [ ] Đăng nhập Colab CLI (1 lần) + mount Drive
-- [ ] `up` + `smoke` cho cả 3 config
+- [x] Repo GitHub trong org UIT-TNH-AI
+- [ ] Thêm Như và Hiếu làm collaborator
+- [x] Đăng nhập Colab CLI + mount Drive
+- [x] Chuẩn bị data trên Colab: dùng split gốc của dataset (train 17.581 / val 2.515 / test 5.040, 30 lớp)
+- [ ] `smoke` cho cả 3 config
 
 ## Giai đoạn 2 – Training (31/12 – 10/01)
 - [ ] Train `cnn_scratch` (~60 epoch, early stop)
@@ -23,6 +25,13 @@
 - [ ] Confusion matrix + các cặp món hay nhầm (vd. phở / bún bò / hủ tiếu)
 - [ ] Xem ảnh dự đoán sai: ảnh mờ, góc chụp, nhiều món trong 1 ảnh, nhãn sai
 - [ ] Trả lời: mô hình nào tốt nhất, chênh bao nhiêu, vì sao
+
+## Giai đoạn 3b – Demo Streamlit (12/01 – 18/01)
+- [x] Khung app `app/streamlit_app.py` (tải ảnh / camera, top-5, tên món tiếng Việt)
+- [ ] Export mô hình tốt nhất: `python scripts/export_model.py --run <run>` (fp16, trên Colab)
+- [ ] Đẩy file model lên Hugging Face Hub (không commit file nặng vào git)
+- [ ] Deploy Streamlit Community Cloud từ repo GitHub, main file `app/streamlit_app.py`
+- [ ] Đưa link demo vào báo cáo và slide
 
 ## Giai đoạn 4 – Báo cáo & nộp (15/01 – 25/01)
 - [ ] File Word theo khung của thầy (DOCS/)
