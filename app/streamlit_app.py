@@ -285,6 +285,7 @@ def render_results(results: dict[str, dict], results_slot) -> None:
             + "</section>"
         )
 
+    cards_cls = "cards single" if single else "cards multi"
     results_slot.html(
         f'<section class="verdict {kind}">'
         f'<div class="verdict-head"><span class="pill">{badge}</span>'
@@ -293,12 +294,12 @@ def render_results(results: dict[str, dict], results_slot) -> None:
         f'<p>{detail}</p></section>'
         '<div class="section-head"><strong>Chi tiết theo mô hình</strong>'
         '<span>Top 5 trong 30 lớp (chỉ tham khảo khi ảnh ngoài danh sách)</span></div>'
-        '<div class="cards">' + "".join(cards) + "</div>"
+        f'<div class="{cards_cls}">' + "".join(cards) + "</div>"
     )
 
 
 def demo():
-    left, right = st.columns([0.95, 1.4], gap="large")
+    left, right = st.columns([0.82, 1.58], gap="large")
     with left:
         raw_img, processed_img, applied_steps, key, tta = input_panel()
     with right:
@@ -320,14 +321,15 @@ def demo():
         else:
             render_results(results, results_slot)
 
-    with st.expander("Quy tắc xác định “Món khác / chưa xác định”"):
-        st.write(
-            f"- **So sánh 3 mô hình:** cần ít nhất 2/3 mô hình cùng chọn một món, mỗi mô hình đạt xác suất >= {MIN_SCORE:.0%} "
-            f"và hơn món đứng thứ hai ít nhất {MIN_GAP*100:.0f} điểm phần trăm.\n"
-            f"- **Chạy 1 mô hình:** yêu cầu xác suất >= {SINGLE_SCORE:.0%} và cùng khoảng cách tối thiểu {MIN_GAP*100:.0f} điểm phần trăm.\n"
-            "- **Lưu ý:** đây là quy tắc lọc theo ngưỡng và đồng thuận, không phải lớp thứ 31 được huấn luyện riêng; "
-            "mô hình vẫn có thể nhầm với món lạ rất giống món Việt hoặc từ chối ảnh mờ."
-        )
+    with right:
+        with st.expander("Quy tắc xác định “Món khác / chưa xác định”"):
+            st.write(
+                f"- **So sánh 3 mô hình:** cần ít nhất 2/3 mô hình cùng chọn một món, mỗi mô hình đạt xác suất >= {MIN_SCORE:.0%} "
+                f"và hơn món đứng thứ hai ít nhất {MIN_GAP*100:.0f} điểm phần trăm.\n"
+                f"- **Chạy 1 mô hình:** yêu cầu xác suất >= {SINGLE_SCORE:.0%} và cùng khoảng cách tối thiểu {MIN_GAP*100:.0f} điểm phần trăm.\n"
+                "- **Lưu ý:** đây là quy tắc lọc theo ngưỡng và đồng thuận, không phải lớp thứ 31 được huấn luyện riêng; "
+                "mô hình vẫn có thể nhầm với món lạ rất giống món Việt hoặc từ chối ảnh mờ."
+            )
     return raw_img, processed_img, applied_steps
 
 
@@ -406,7 +408,7 @@ def menu() -> None:
         '<div class="page-head"><h2>30 món trong bộ dữ liệu 30VNFoods</h2>'
         '<p>Ảnh chụp rõ một món chính ở giữa khung hình cho độ chính xác cao nhất.</p></div>'
     )
-    query = st.text_input("Lọc tên món", placeholder="Tìm nhanh tên món (ví dụ: Phở, Bánh, Bún...)", label_visibility="collapsed").strip().lower()
+    query = st.text_input("Lọc tên món", key="dish_search", placeholder="Tìm nhanh tên món (ví dụ: Phở, Bánh, Bún...)", label_visibility="collapsed").strip().lower()
     items = [
         (i, dish)
         for i, dish in enumerate(VI_NAMES.values(), 1)

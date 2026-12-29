@@ -27,8 +27,8 @@
 [data-testid=stAppDeployButton],.stAppDeployButton{display:none}
 
 .stMainBlockContainer{
-  max-width:1100px!important;
-  padding:2.25rem 2.5rem 2rem!important;
+  max-width:100%!important;
+  padding:3rem 2.75rem 2rem!important;
 }
 
 .stApp [data-testid=stWidgetLabel] p,
@@ -64,7 +64,7 @@
   justify-content:flex-end;
   gap:28px;
   margin-top:-46px;
-  padding-right:16px;
+  padding-right:0;
 }
 .stTabs [role=tab]{padding:8px 0!important}
 .stTabs [role=tab] p{
@@ -455,6 +455,7 @@
   margin:0;
 }
 
+.st-key-dish_search{max-width:420px}
 .dishes{
   list-style:none;
   padding:0!important;
@@ -568,8 +569,20 @@
   color:var(--muted);
 }
 
+@media(min-width:1440px){
+  .stMainBlockContainer{padding:3rem 3.25rem 2.25rem!important}
+  .st-key-input_panel [data-testid=stImage] img{max-height:380px}
+  .st-key-stages [data-testid=stImage] img{height:270px}
+  .cards.multi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .cards.multi .model-top{align-items:flex-start;margin-bottom:14px}
+  .cards.multi .model-title{flex-direction:column;gap:3px}
+  .cards.multi .runner-grid{grid-template-columns:1fr;gap:7px;margin-top:12px;padding-top:11px}
+  .cards.multi .model-card{padding:18px 20px}
+  .dishes{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .bench .cell-bar{width:180px}
+}
 @media(max-width:900px){
-  .stMainBlockContainer{padding:1.5rem 1.4rem 1.5rem!important}
+  .stMainBlockContainer{padding:2.5rem 1.4rem 1.5rem!important}
   .notes{grid-template-columns:1fr}
 }
 @media(max-width:760px){
