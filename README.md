@@ -44,9 +44,10 @@ Cài một lần: `uv tool install google-colab-cli` (lần đầu chạy, CLI i
 Bị ngắt kết nối giữa chừng: chạy lại đúng lệnh `train`, script tự resume từ `runs/<model>/last.pt`.
 Sửa code local xong: `./colab/vnfood.sh sync`.
 
-## Vị Việt · Demo Streamlit
+## Demo Streamlit (30VNFoods)
 
 - Chọn **Ảnh mẫu** để thử ngay, hoặc dùng ảnh tải lên / camera. Nguồn ảnh và giấy phép: [app/assets/CREDITS.md](app/assets/CREDITS.md).
+- **Phương pháp xử lý ảnh thực tế** (`app/preprocess.py` và tab **Xử lý ảnh**): tự động xoay EXIF & chuẩn hóa RGB, chẩn đoán độ sáng/tương phản/ám màu, tùy chọn cắt sát tâm 80%, cân bằng trắng Gray-World, cân bằng tương phản Auto-contrast và làm nét nhẹ Unsharp Mask trước khi đưa vào mô hình, kèm minh họa trực quan 4 bước.
 - **Món khác / chưa xác định**: khi so sánh, cần ít nhất hai dự đoán cùng nhãn, mỗi dự đoán đạt từ 60% và hơn hạng hai ít nhất 25 điểm phần trăm. Chạy riêng yêu cầu từ 75% và cùng điều kiện về khoảng cách. Nếu không đạt, ứng dụng không chốt tên món. Top 5 chỉ là gợi ý trong 30 lớp đã học.
 - Các ngưỡng này là quy tắc thử nghiệm, chưa hiệu chỉnh trên bộ món lạ. Chưa huấn luyện lớp thứ 31, nên vẫn có thể nhầm món lạ hoặc từ chối món quen. Các số liệu bên dưới đo phân loại 30 lớp gốc, không đo khả năng phát hiện món lạ.
 - Kiểm tra quy tắc: `python -m unittest discover -s tests`.

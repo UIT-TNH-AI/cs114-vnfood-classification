@@ -1,6 +1,6 @@
 import unittest
 
-from app.decision import decide
+from app.decision import MIN_SCORE, SINGLE_SCORE, decide, vote_for
 
 
 def result(*predictions):
@@ -30,3 +30,8 @@ class DecisionTests(unittest.TestCase):
     def test_failed_run_is_not_unknown(self):
         with self.assertRaises(ValueError):
             decide({})
+
+    def test_vote_for(self):
+        self.assertEqual(vote_for({"top5": [("Bánh mì", .90), ("Phở", .02)]}, MIN_SCORE), "Bánh mì")
+        self.assertIsNone(vote_for({"top5": [("Bánh canh", .44), ("Bánh tráng nướng", .33)]}, MIN_SCORE))
+        self.assertIsNone(vote_for({"top5": [("Phở", .74), ("Hủ tiếu", .05)]}, SINGLE_SCORE))
