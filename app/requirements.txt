@@ -3,7 +3,5 @@ torch
 torchvision
 timm>=1.0.9
 streamlit>=1.40
-huggingface_hub
 pandas
 pillow
-scikit-learn

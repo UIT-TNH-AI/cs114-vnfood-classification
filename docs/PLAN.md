@@ -13,10 +13,11 @@
 - [x] `smoke` cho cả 3 config
 
 ## Giai đoạn 2 – Training (31/12 – 10/01)
-- [x] Train `cnn_scratch` → test 83,15%
-- [x] Train `effnetv2s` → test 93,02%
-- [x] Train `vit_b16` → test 92,14% (chi tiết: docs/RESULTS.md)
-- [ ] Nếu còn thời gian: tinh chỉnh LR / img size, chạy lại để so sánh
+- [x] Train `cnn_scratch` → test 83,15% | `cnn_scratch_long` (150 ep) → test **85,67%**
+- [x] Train `effnetv2s` → test **93,02%** | `effnetv2s_long` (40 ep) → test 92,88% (val 93,48%)
+- [x] Train `vit_b16` → test **92,14%** | `vit_b16_long` (30 ep) → test 91,65% (chi tiết: docs/RESULTS.md)
+- [x] Bổ sung code tiền xử lý nâng cao: `eda_and_dedup.py` (lọc trùng & rò rỉ), `class_weight`/`weighted_sampler`, Mixup/CutMix, TTA
+- [ ] Chạy `./colab/vnfood.sh eda` và train bản `*_preproc` (nếu muốn đẩy vượt 93% và so sánh trước/sau tiền xử lý)
 
 ## Giai đoạn 3 – Phân tích (08/01 – 15/01)
 - [ ] EDA: số ảnh mỗi lớp, mất cân bằng, kích thước ảnh, ảnh mẫu mỗi lớp
@@ -27,9 +28,9 @@
 - [ ] Trả lời: mô hình nào tốt nhất, chênh bao nhiêu, vì sao
 
 ## Giai đoạn 3b – Demo Streamlit (12/01 – 18/01)
-- [x] Khung app `app/streamlit_app.py` (tải ảnh / camera, top-5, tên món tiếng Việt)
-- [ ] Export mô hình tốt nhất: `python scripts/export_model.py --run <run>` (fp16, trên Colab)
-- [ ] Đẩy file model lên Hugging Face Hub (không commit file nặng vào git)
+- [x] App `app/streamlit_app.py` đầy đủ 3 mô hình (chọn từng model hoặc so sánh cả 3, TTA, kết quả thực nghiệm)
+- [x] Export 3 mô hình nhẹ (fp16): `effnetv2s`, `vit_b16`, `cnn_scratch_long`
+- [x] Lưu trọng số nhẹ trên GitHub Release `models-v1` (không commit file nặng vào git)
 - [ ] Deploy Streamlit Community Cloud từ repo GitHub, main file `app/streamlit_app.py`
 - [ ] Đưa link demo vào báo cáo và slide
 

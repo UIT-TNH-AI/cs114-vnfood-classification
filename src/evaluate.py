@@ -11,14 +11,18 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 
 
 @torch.no_grad()
-def predict(model, loader, device, amp_dtype=None):
+def predict(model, loader, device, amp_dtype=None, tta: bool = False):
     model.eval()
     probs, targets = [], []
     for x, y in loader:
         x = x.to(device, non_blocking=True).to(memory_format=torch.channels_last)
         with torch.autocast("cuda", dtype=amp_dtype, enabled=amp_dtype is not None):
             logits = model(x)
-        probs.append(logits.float().softmax(1).cpu())
+            p = logits.float().softmax(1)
+            if tta:
+                logits_flip = model(torch.flip(x, dims=[-1]))
+                p = 0.5 * (p + logits_flip.float().softmax(1))
+        probs.append(p.cpu())
         targets.append(y)
     return torch.cat(probs).numpy(), torch.cat(targets).numpy()
 

@@ -19,6 +19,7 @@ import torch.nn as nn
 import yaml
 from torch.utils.data import DataLoader
 
+from src.augment import MixupCutmix, compute_class_weights, make_weighted_sampler, soft_cross_entropy
 from src.data import FoodDataset, build_transforms
 from src.evaluate import predict, summarize
 from src.models import build_model, count_params, data_config_for
@@ -29,13 +30,14 @@ DRIVE_ROOT = os.environ.get("VNFOOD_DRIVE", "/content/drive/MyDrive/CS114-VNFood
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--config", required=True)
-    p.add_argument("--splits", default=f"{DRIVE_ROOT}/data/splits.csv")
+    p.add_argument("--splits", default=None, help="override splits CSV (defaults to config 'splits' or DRIVE/data/splits.csv)")
     p.add_argument("--data-root", default=os.environ.get("VNFOOD_DATA", "/content/data/30VNFoods_r384"),
                    help="local (downsized) copy on the VM, see scripts/resize_cache.py")
     p.add_argument("--out-root", default=f"{DRIVE_ROOT}/runs")
     p.add_argument("--run-name", default=None)
     p.add_argument("--epochs", type=int, default=None)
     p.add_argument("--limit", type=int, default=0, help="smoke test: use only N images per split")
+    p.add_argument("--tta", action="store_true", help="also evaluate test set with horizontal-flip TTA")
     return p.parse_args()
 
 
@@ -73,7 +75,14 @@ def main():
         # bf16 needs Ampere+ (sm80); T4 (sm75) reports bf16 via emulation but cuDNN convs fail -> use fp16 there
         amp_dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
 
-    df = remap_paths(pd.read_csv(args.splits), args.data_root)
+    if args.splits:
+        splits_path = args.splits
+    elif cfg.get("splits"):
+        sp = Path(cfg["splits"])
+        splits_path = str(sp if sp.is_absolute() else Path(DRIVE_ROOT) / "data" / sp)
+    else:
+        splits_path = f"{DRIVE_ROOT}/data/splits.csv"
+    df = remap_paths(pd.read_csv(splits_path), args.data_root)
     classes = sorted(df.label.unique())
     if args.limit:
         df = pd.concat([g.sample(min(len(g), args.limit), random_state=0) for _, g in df.groupby("split")])
@@ -81,21 +90,42 @@ def main():
     model = build_model(cfg["model"], len(classes), pretrained=cfg.get("pretrained", True), drop_path=cfg.get("drop_path", 0.0))
     dcfg = data_config_for(model, cfg["model"], cfg["img_size"])
     model = model.to(device).to(memory_format=torch.channels_last)
-    print(f"model={cfg['model']} params={count_params(model)/1e6:.2f}M classes={len(classes)} device={device} amp={amp_dtype}")
+    print(f"model={cfg['model']} params={count_params(model)/1e6:.2f}M classes={len(classes)} device={device} amp={amp_dtype} splits={splits_path}")
 
     tf_train = build_transforms(cfg["img_size"], dcfg["mean"], dcfg["std"], dcfg["interpolation"], train=True, aug=cfg.get("aug", "trivial"))
     tf_eval = build_transforms(cfg["img_size"], dcfg["mean"], dcfg["std"], dcfg["interpolation"], train=False)
     nw = min(os.cpu_count() or 2, 12)
+    sampler_mode = cfg.get("weighted_sampler")
     def mk(split, tf, shuffle):
         ds = FoodDataset(df[df.split == split], classes, tf)
-        return DataLoader(ds, batch_size=cfg["batch_size"], shuffle=shuffle, num_workers=nw, pin_memory=True,
-                          drop_last=shuffle and len(ds) >= 2 * cfg["batch_size"], persistent_workers=nw > 0)
+        sampler = None
+        if split == "train" and sampler_mode:
+            mode = "sqrt" if sampler_mode is True else str(sampler_mode)
+            sampler = make_weighted_sampler(ds.targets, len(classes), mode=mode)
+            shuffle = False
+        return DataLoader(ds, batch_size=cfg["batch_size"], shuffle=shuffle, sampler=sampler, num_workers=nw,
+                          pin_memory=True, drop_last=(split == "train") and len(ds) >= 2 * cfg["batch_size"],
+                          persistent_workers=nw > 0)
     dl_train, dl_val = mk("train", tf_train, True), mk("val", tf_eval, False)
     print({s: int((df.split == s).sum()) for s in ("train", "val", "test")})
 
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg.get("weight_decay", 0.05))
     scaler = torch.amp.GradScaler("cuda", enabled=amp_dtype == torch.float16)
-    crit = nn.CrossEntropyLoss(label_smoothing=cfg.get("label_smoothing", 0.1))
+    cw_mode = cfg.get("class_weight")
+    class_weights = None
+    if cw_mode:
+        mode = "sqrt" if cw_mode is True else str(cw_mode)
+        class_weights = compute_class_weights(dl_train.dataset.targets, len(classes), mode=mode).to(device)
+    mixup = MixupCutmix(
+        num_classes=len(classes),
+        mixup_alpha=cfg.get("mixup_alpha", 0.0),
+        cutmix_alpha=cfg.get("cutmix_alpha", 0.0),
+        prob=cfg.get("mixup_prob", 0.5),
+        switch_prob=cfg.get("switch_prob", 0.5),
+        label_smoothing=cfg.get("label_smoothing", 0.1),
+    )
+    crit = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=cfg.get("label_smoothing", 0.1))
+    print(f"preproc: class_weight={cw_mode} weighted_sampler={sampler_mode} mixup={mixup.mixup_alpha} cutmix={mixup.cutmix_alpha} p={mixup.prob}")
     steps_per_epoch = len(dl_train)
     total_steps = cfg["epochs"] * steps_per_epoch
     warmup_steps = cfg.get("warmup_epochs", 1) * steps_per_epoch
@@ -118,16 +148,22 @@ def main():
                 g["lr"] = cosine_lr(step, total_steps, warmup_steps, cfg["lr"])
             x = x.to(device, non_blocking=True).to(memory_format=torch.channels_last)
             y = y.to(device, non_blocking=True)
+            if mixup.enabled:
+                x, y_soft = mixup(x, y)
+                target_for_acc = y_soft.argmax(1)
+            else:
+                y_soft = None
+                target_for_acc = y
             with torch.autocast("cuda", dtype=amp_dtype, enabled=amp_dtype is not None):
                 logits = model(x)
-                loss = crit(logits, y)
+                loss = soft_cross_entropy(logits, y_soft, class_weights) if y_soft is not None else crit(logits, y)
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(model.parameters(), cfg.get("grad_clip", 1.0))
             scaler.step(opt); scaler.update()
             run_loss += loss.item() * y.size(0)
-            run_correct += (logits.argmax(1) == y).sum().item()
+            run_correct += (logits.argmax(1) == target_for_acc).sum().item()
             seen += y.size(0)
 
         probs, targets = predict(model, dl_val, device, amp_dtype)
@@ -162,6 +198,10 @@ def main():
     (out / "test_metrics.json").write_text(json.dumps(metrics, indent=2))
     _plot_history(history, out / "curves.png")
     print("TEST", json.dumps(metrics))
+    if args.tta or cfg.get("tta"):
+        probs_tta, targets_tta = predict(model, dl_test, device, amp_dtype, tta=True)
+        tta_metrics = summarize(probs_tta, targets_tta, classes, out, paths=rel, tag="test_tta")
+        print("TEST_TTA", json.dumps(tta_metrics))
 
 
 def _plot_history(history, path):

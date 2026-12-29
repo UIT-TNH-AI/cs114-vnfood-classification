@@ -44,15 +44,28 @@ Cài một lần: `uv tool install google-colab-cli` (lần đầu chạy, CLI i
 Bị ngắt kết nối giữa chừng: chạy lại đúng lệnh `train`, script tự resume từ `runs/<model>/last.pt`.
 Sửa code local xong: `./colab/vnfood.sh sync`.
 
+## Demo Streamlit (đầy đủ cả 3 mô hình)
+
+Ứng dụng tại `app/streamlit_app.py` hỗ trợ tải ảnh / chụp camera, chọn từng mô hình hoặc **so sánh trực tiếp cả 3 mô hình** (EfficientNetV2-S 93,02%, ViT-B/16 92,14%, CNN tự thiết kế 85,67%) kèm tùy chọn TTA và tab kết quả thực nghiệm.
+
+- Trọng số nhẹ (fp16) được lưu tại GitHub Release `models-v1` (không commit file nặng vào git) và tải tự động khi chạy app.
+- Chạy local: `pip install -r app/requirements.txt && streamlit run app/streamlit_app.py`
+- Deploy trên [Streamlit Community Cloud](https://share.streamlit.io/): chọn repo `UIT-TNH-AI/cs114-vnfood-classification`, nhánh `main`, Main file path: `app/streamlit_app.py`.
+
 ## Cấu trúc
 
 ```
-configs/        siêu tham số từng mô hình (YAML)
+app/            demo Streamlit 3 mô hình (app/streamlit_app.py, app/requirements.txt)
+.streamlit/     cấu hình giao diện và giới hạn tải ảnh
+configs/        siêu tham số từng mô hình (YAML; bản *_long hội tụ, bản *_preproc bật tiền xử lý nâng cao)
 src/data.py     index dataset, split, transforms
+src/augment.py  xử lý lệch lớp (class weights / weighted sampler) và Mixup / CutMix
 src/models.py   SimpleCNN + timm backbones
-src/train.py    train / resume / đánh giá test
+src/train.py    train / resume / đánh giá test (có tùy chọn TTA)
 src/evaluate.py metric, confusion matrix, top confusions
 scripts/prepare_data.py   chạy trên Colab: copy + unzip + tạo splits.csv
-colab/vnfood.sh điều khiển Colab từ terminal
-docs/PLAN.md    kế hoạch và việc cần làm
+scripts/eda_and_dedup.py  EDA + quét ảnh trùng (MD5, dHash) + lọc rò rỉ dữ liệu -> splits_clean.csv
+scripts/export_model.py   xuất checkpoint fp16 gọn nhẹ cho Streamlit
+colab/vnfood.sh điều khiển Colab từ terminal (up, eda, smoke, train, down)
+docs/           PLAN.md và RESULTS.md (kết quả 2 đợt train)
 ```

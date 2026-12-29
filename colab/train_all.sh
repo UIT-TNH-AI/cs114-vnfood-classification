@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 MODELS="${MODELS:-effnetv2s vit_b16 cnn_scratch}"
 
 ./colab/vnfood.sh sync || exit 1
+colab install -s "${VNFOOD_SESSION:-vnfood}" -r requirements.txt || exit 1
+./colab/vnfood.sh prepare || exit 1
 ./colab/vnfood.sh resize || exit 1
 
 for m in $MODELS; do

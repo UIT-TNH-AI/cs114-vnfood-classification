@@ -8,6 +8,7 @@
 #   ./colab/vnfood.sh smoke CONFIG       1-epoch run on 64 images/split to check the pipeline
 #   ./colab/vnfood.sh train CONFIG [..]  full training, e.g. ./colab/vnfood.sh train effnetv2s
 #   ./colab/vnfood.sh resize             (re)build the short-side-384 local copy used for training
+#   ./colab/vnfood.sh eda                run EDA + duplicate/leakage audit -> writes splits_clean.csv
 #   ./colab/vnfood.sh gpu                show GPU status
 #   ./colab/vnfood.sh down               stop the session (stop paying compute units)
 set -euo pipefail
@@ -62,6 +63,7 @@ case "${1:-}" in
   sync)  sync_code ;;
   prepare) run_streaming prepare_data python scripts/prepare_data.py ;;
   resize) run_streaming resize_cache python scripts/resize_cache.py ;;
+  eda) run_streaming eda_and_dedup python scripts/eda_and_dedup.py ;;
   smoke)
     cfg="${2:?config name, e.g. effnetv2s}"
     run_streaming "smoke_$cfg" python -m src.train --config "configs/$cfg.yaml" --epochs 1 --limit 64 --run-name "smoke_$cfg"
