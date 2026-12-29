@@ -1,7 +1,7 @@
 """Streamlit demo: nhận diện món ăn Việt Nam từ ảnh (30VNFoods) với đầy đủ 3 mô hình.
 
 Hỗ trợ chọn từng mô hình (EfficientNetV2-S, ViT-B/16, CNN tự thiết kế) hoặc so sánh cả 3
-mô hình trên cùng một ảnh. Trọng số nhẹ (fp16) được tải tự động từ GitHub Releases
+mô hình trên cùng một ảnh. Trọng số nhẹ (fp16) được tải tự động từ Google Drive công khai
 (không commit file nặng vào git) và cache trên đĩa để tiết kiệm RAM trên Streamlit Cloud.
 
 Chạy local: streamlit run app/streamlit_app.py
@@ -24,9 +24,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.data import build_transforms  # noqa: E402
 from src.models import build_model  # noqa: E402
 
-DEFAULT_RELEASE_BASE = (
-    "https://github.com/UIT-TNH-AI/cs114-vnfood-classification/releases/download/models-v1"
-)
 CACHE_DIR = Path(os.environ.get("VNFOOD_CACHE_DIR", "/tmp/vnfood_models"))
 
 MODELS = {
@@ -34,6 +31,7 @@ MODELS = {
         "label": "EfficientNetV2-S (Học chuyển giao CNN · 93,02%)",
         "short": "EfficientNetV2-S",
         "file": "effnetv2s.pt",
+        "gdrive_id": "1qITXZkrfic2ftwpxVISfi93eD_WGXOeo",
         "type": "CNN học chuyển giao",
         "params": "20,2M",
         "img_size": 288,
@@ -45,6 +43,7 @@ MODELS = {
         "label": "ViT-B/16 (Vision Transformer · 92,14%)",
         "short": "ViT-B/16",
         "file": "vit_b16.pt",
+        "gdrive_id": "1KpPaB1oKE9Yz7xmFDZKXUJkREuy1wQAc",
         "type": "Vision Transformer học chuyển giao",
         "params": "85,8M",
         "img_size": 224,
@@ -56,6 +55,7 @@ MODELS = {
         "label": "CNN tự thiết kế (Train từ đầu 150 ep · 85,67%)",
         "short": "CNN tự thiết kế",
         "file": "cnn_scratch_long.pt",
+        "gdrive_id": "1tmEf6Nywtw9ulLg_uBZm_zEyhv9m9ZyJ",
         "type": "CNN 5 khối train từ đầu",
         "params": "4,7M",
         "img_size": 224,
@@ -96,8 +96,9 @@ def _setting(key: str, default: str) -> str:
 
 
 def ensure_checkpoint(key: str) -> Path:
-    """Return local cached path to fp16 checkpoint, downloading once from GitHub Releases if needed."""
-    filename = MODELS[key]["file"]
+    """Return local cached path to fp16 checkpoint, downloading once from Google Drive (or custom base URL)."""
+    info = MODELS[key]
+    filename = info["file"]
     local_dir = _setting("MODEL_DIR", "")
     if local_dir:
         candidate = Path(local_dir) / filename
@@ -109,8 +110,12 @@ def ensure_checkpoint(key: str) -> Path:
     if dst.exists() and dst.stat().st_size > 1_000_000:
         return dst
 
-    base = _setting("MODEL_BASE_URL", DEFAULT_RELEASE_BASE).rstrip("/")
-    url = f"{base}/{filename}"
+    custom_base = _setting("MODEL_BASE_URL", "").strip()
+    if custom_base:
+        url = f"{custom_base.rstrip('/')}/{filename}"
+    else:
+        url = f"https://drive.usercontent.google.com/download?id={info['gdrive_id']}&export=download&confirm=t"
+
     tmp = dst.with_suffix(".pt.part")
     req = urllib.request.Request(url, headers={"User-Agent": "cs114-vnfood-streamlit/1.0"})
     with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as f:
@@ -119,6 +124,11 @@ def ensure_checkpoint(key: str) -> Path:
             if not chunk:
                 break
             f.write(chunk)
+    with open(tmp, "rb") as f:
+        magic = f.read(4)
+    if magic != b"PK\x03\x04":
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"File tải về cho {filename} không phải checkpoint PyTorch hợp lệ (có thể link bị giới hạn).")
     tmp.replace(dst)
     return dst
 

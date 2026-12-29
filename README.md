@@ -48,7 +48,7 @@ Sửa code local xong: `./colab/vnfood.sh sync`.
 
 Ứng dụng tại `app/streamlit_app.py` hỗ trợ tải ảnh / chụp camera, chọn từng mô hình hoặc **so sánh trực tiếp cả 3 mô hình** (EfficientNetV2-S 93,02%, ViT-B/16 92,14%, CNN tự thiết kế 85,67%) kèm tùy chọn TTA và tab kết quả thực nghiệm.
 
-- Trọng số nhẹ (fp16) được lưu tại GitHub Release `models-v1` (không commit file nặng vào git) và tải tự động khi chạy app.
+- Trọng số nhẹ (fp16) được lưu trên Google Drive (`CS114-VNFood/export/`, chia sẻ công khai chỉ xem) và tải tự động khi chạy app, không commit file nặng vào git.
 - Chạy local: `pip install -r app/requirements.txt && streamlit run app/streamlit_app.py`
 - Deploy trên [Streamlit Community Cloud](https://share.streamlit.io/): chọn repo `UIT-TNH-AI/cs114-vnfood-classification`, nhánh `main`, Main file path: `app/streamlit_app.py`.
 

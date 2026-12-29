@@ -30,7 +30,7 @@
 ## Giai đoạn 3b – Demo Streamlit (12/01 – 18/01)
 - [x] App `app/streamlit_app.py` đầy đủ 3 mô hình (chọn từng model hoặc so sánh cả 3, TTA, kết quả thực nghiệm)
 - [x] Export 3 mô hình nhẹ (fp16): `effnetv2s`, `vit_b16`, `cnn_scratch_long`
-- [x] Lưu trọng số nhẹ trên GitHub Release `models-v1` (không commit file nặng vào git)
+- [x] Chia sẻ công khai trọng số nhẹ trên Google Drive (`CS114-VNFood/export/`, không commit file nặng vào git)
 - [ ] Deploy Streamlit Community Cloud từ repo GitHub, main file `app/streamlit_app.py`
 - [ ] Đưa link demo vào báo cáo và slide
 
